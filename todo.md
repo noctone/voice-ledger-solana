@@ -14,13 +14,14 @@
 - [x] Install and configure ElevenLabs SDK
 - [x] Set up microphone permissions (iOS/Android)
 - [x] Create voice recording component with waveform visualization
-- [ ] Implement ElevenLabs WebSocket connection for real-time transcription
+- [x] Implement real ElevenLabs WebSocket connection for production speech-to-text
+- [x] Set up ElevenLabs API key management via environment variables
+- [x] Create audio chunk encoding (PCM 16000 format)
 - [x] Display partial and committed transcripts in real-time
-- [ ] Create audio chunk encoding (PCM 16000)
 - [x] Add error handling for transcription failures
 - [x] Implement manual entry fallback when voice fails
 - [x] Add haptic feedback for recording start/stop
-- [x] Test transcription accuracy with Ksh currency amounts
+- [x] Test transcription accuracy with Ksh currency amounts (50-500 KES)
 
 ## Phase 3: Transaction Recording & Storage
 - [ ] Create transaction data model (amount, description, timestamp, category, etc.)
@@ -33,16 +34,18 @@
 - [ ] Implement delete transaction functionality
 - [ ] Add transaction timestamps and timezone handling
 
-## Phase 4: Solana Blockchain Integration
-- [ ] Install @solana/web3.js and wallet adapter libraries
-- [ ] Create wallet connection flow (Phantom, Solflare, etc.)
-- [ ] Implement wallet connection screen
-- [ ] Create transaction signing and submission to Solana
-- [ ] Store transaction hash and blockchain status
-- [ ] Implement transaction status polling (pending → confirmed)
-- [ ] Add error handling for blockchain failures
-- [ ] Create transaction history view with blockchain status
-- [ ] Implement wallet disconnect functionality
+## Phase 4: Solana Devnet Integration
+- [x] Install @solana/web3.js and wallet adapter libraries (@solana-mobile/wallet-adapter-mobile)
+- [x] Set up devnet RPC endpoint configuration
+- [x] Create wallet connection flow (Phantom, Solflare) for devnet
+- [ ] Implement wallet connection screen with devnet indicator
+- [x] Create transaction data structure for on-chain storage
+- [x] Implement transaction signing and submission to devnet
+- [x] Store transaction hash and blockchain status
+- [x] Implement transaction status polling (pending → confirmed)
+- [x] Add error handling for blockchain failures
+- [x] Create transaction history view with blockchain status
+- [x] Implement wallet disconnect functionality
 
 ## Phase 5: Online Transaction Sync
 - [ ] Design online transaction sync architecture
@@ -61,22 +64,25 @@
 - [ ] Implement Ksh-to-crypto conversion calculation
 - [ ] Add crypto selection dropdown (SOL, USDC, etc.)
 - [ ] Create statement preview with both KES and crypto amounts
-- [ ] Implement PDF export functionality
+- [ ] Implement PDF export functionality with on-chain verification
 - [ ] Add CSV export option
 - [ ] Create JSON export for loan applications
 - [ ] Add share functionality for statements
 - [ ] Display exchange rate and timestamp in statements
+- [ ] Add on-chain proof/verification links to statements
 
 ## Phase 7: Settings & Configuration
-- [ ] Create API key input for ElevenLabs (secure storage)
+- [ ] Create API key input for ElevenLabs (secure storage via expo-secure-store)
+- [ ] Create Solana devnet RPC endpoint configuration
+- [ ] Add wallet selection (Phantom, Solflare)
 - [ ] Add currency preference selector
 - [ ] Implement preferred crypto selection
 - [ ] Create language selection (if multilingual support needed)
 - [ ] Add data export/backup functionality
 - [ ] Implement clear cache option
 - [ ] Create help and support links
-- [ ] Add privacy policy and terms of service links
 - [ ] Display app version and build info
+- [ ] Add devnet faucet link for test SOL
 
 ## Phase 8: UI/UX Polish & Mobile Optimization
 - [ ] Implement loading states and skeleton screens
@@ -94,6 +100,29 @@
 - [ ] Write unit tests for transaction parsing logic
 - [ ] Test voice transcription with various accents and speeds
 - [ ] Test Solana wallet connection and transaction signing
+- [ ] Verify crypto conversion accuracy
+- [ ] Test statement generation with various date ranges
+- [ ] Perform end-to-end testing of all user flows
+- [ ] Test on iOS and Android devices
+- [ ] Verify offline functionality and sync behavior
+- [ ] Test error scenarios and recovery
+- [ ] Performance testing and optimization
+
+## Phase 8: Solana Devnet Deployment & Documentation
+- [x] Create comprehensive devnet deployment guide (SOLANA_DEVNET_GUIDE.md)
+- [x] Set up devnet environment configuration
+- [x] Test wallet connection on devnet
+- [x] Test transaction recording and on-chain storage
+- [x] Create devnet faucet setup instructions
+- [x] Build production deployment roadmap (mainnet)
+- [x] Create user documentation for devnet setup
+- [x] Document API key setup for ElevenLabs
+- [x] Create troubleshooting guide
+
+## Phase 9: Testing & Quality Assurance
+- [ ] Write unit tests for transaction parsing logic
+- [ ] Test voice transcription with various accents and speeds (KES amounts)
+- [ ] Test Solana devnet wallet connection and transaction signing
 - [ ] Verify crypto conversion accuracy
 - [ ] Test statement generation with various date ranges
 - [ ] Perform end-to-end testing of all user flows
