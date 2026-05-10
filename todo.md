@@ -15,7 +15,8 @@
 - [x] Set up microphone permissions (iOS/Android)
 - [x] Create voice recording component with waveform visualization
 - [x] Implement real ElevenLabs WebSocket connection for production speech-to-text
-- [x] Set up ElevenLabs API key management via environment variables
+- [x] Integrate useTransactions hook into Home screen with real persistent data
+- [x] Create transaction detail/edit screen with swipe-to-delete gestures
 - [x] Create audio chunk encoding (PCM 16000 format)
 - [x] Display partial and committed transcripts in real-time
 - [x] Add error handling for transcription failures
@@ -30,7 +31,7 @@
 - [x] Build Record Transaction screen (voice + manual input)
 - [x] Implement transaction validation (amount > 0, description not empty)
 - [x] Add transaction categories (Sales, Expenses, Payments, etc.)
-- [ ] Create transaction detail view and edit functionality
+- [ ] Create transaction detail view and edit functionality with swipe-to-delete
 - [x] Implement delete transaction functionality
 - [x] Add transaction timestamps and timezone handling
 

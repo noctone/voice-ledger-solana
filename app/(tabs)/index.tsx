@@ -1,57 +1,37 @@
-import { ScrollView, Text, View, Pressable, FlatList } from "react-native";
-import { ScreenContainer } from "@/components/screen-container";
-import { useColors } from "@/hooks/use-colors";
-import { MaterialIcons } from "@expo/vector-icons";
-import { useState } from "react";
+import { ScrollView, Text, View, Pressable, FlatList, ActivityIndicator } from 'react-native';
+import { useRouter } from 'expo-router';
+// @ts-ignore - Dynamic route typing
+import { ScreenContainer } from '@/components/screen-container';
+import { useColors } from '@/hooks/use-colors';
+import { useTransactions } from '@/hooks/use-transactions';
+import { MaterialIcons } from '@expo/vector-icons';
+import { formatDistanceToNow } from 'date-fns';
 
-interface Transaction {
-  id: string;
-  amount: number;
-  description: string;
-  timestamp: string;
-  status: "pending" | "confirmed" | "failed";
-}
+const KES_TO_SOL_RATE = 0.000028; // Approximate rate (update with real API)
 
-// Mock data
-const RECENT_TRANSACTIONS: Transaction[] = [
-  {
-    id: "1",
-    amount: 5000,
-    description: "Inventory purchase",
-    timestamp: "14:30",
-    status: "confirmed",
-  },
-  {
-    id: "2",
-    amount: 12500,
-    description: "Customer payment",
-    timestamp: "12:15",
-    status: "confirmed",
-  },
-  {
-    id: "3",
-    amount: 3200,
-    description: "Utility bill",
-    timestamp: "10:45",
-    status: "pending",
-  },
-];
+type TransactionItem = any;
 
 export default function HomeScreen() {
+  const router = useRouter();
   const colors = useColors();
-  const [transactions] = useState<Transaction[]>(RECENT_TRANSACTIONS);
+  const { transactions, isLoading } = useTransactions();
 
-  // Mock summary data
-  const todayTransactions = 8;
-  const todayAmount = 45000;
-  const todayEquivalentCrypto = 1.28; // SOL equivalent
+  // Calculate statistics
+  const todayTransactions = transactions.filter(
+    (t) => new Date(t.timestamp).toDateString() === new Date().toDateString()
+  );
+  const todayAmount = todayTransactions.reduce((sum, t) => sum + t.amount, 0);
+  const todayEquivalentCrypto = todayAmount * KES_TO_SOL_RATE;
 
-  const renderRecentTransaction = ({ item }: { item: Transaction }) => (
+  const confirmedCount = transactions.filter((t) => t.status === 'confirmed').length;
+  const pendingCount = transactions.filter((t) => t.status === 'pending').length;
+
+  const recentTransactions = transactions.slice(0, 5);
+
+  const renderRecentTransaction = ({ item }: { item: TransactionItem }) => (
     <Pressable
       className="bg-surface rounded-lg p-3 mb-2 border border-border flex-row justify-between items-center"
-      onPress={() => {
-        // TODO: Navigate to transaction detail
-      }}
+      onPress={() => router.push(`/transaction/${item.id}` as any)}
       style={({ pressed }) => [pressed && { opacity: 0.7 }]}
     >
       <View className="flex-1">
@@ -61,11 +41,13 @@ export default function HomeScreen() {
         <Text className="text-xs text-muted mt-1">{item.description}</Text>
       </View>
       <View className="items-center ml-3">
-        <Text className="text-xs text-muted">{item.timestamp}</Text>
+        <Text className="text-xs text-muted">
+          {formatDistanceToNow(new Date(item.timestamp), { addSuffix: true })}
+        </Text>
         <MaterialIcons
-          name={item.status === "confirmed" ? "check-circle" : "schedule"}
+          name={item.status === 'confirmed' ? 'check-circle' : 'schedule'}
           size={16}
-          color={item.status === "confirmed" ? colors.success : colors.warning}
+          color={item.status === 'confirmed' ? colors.success : colors.warning}
           style={{ marginTop: 4 }}
         />
       </View>
@@ -79,10 +61,10 @@ export default function HomeScreen() {
         <View className="mb-6">
           <Text className="text-3xl font-bold text-foreground">VoiceLedger</Text>
           <Text className="text-sm text-muted mt-1">
-            {new Date().toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
+            {new Date().toLocaleDateString('en-US', {
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
             })}
           </Text>
         </View>
@@ -94,9 +76,11 @@ export default function HomeScreen() {
             <View className="flex-row items-center justify-between">
               <View>
                 <Text className="text-sm text-background opacity-80">Transactions Today</Text>
-                <Text className="text-3xl font-bold text-background mt-2">{todayTransactions}</Text>
+                <Text className="text-3xl font-bold text-background mt-2">
+                  {todayTransactions.length}
+                </Text>
               </View>
-              <MaterialIcons name="trending-up" size={32} color="#ffffff" opacity={0.3} />
+              <MaterialIcons name="trending-up" size={32} color="#ffffff" />
             </View>
           </View>
 
@@ -118,9 +102,7 @@ export default function HomeScreen() {
         {/* Quick Action Button */}
         <Pressable
           className="bg-primary rounded-xl py-4 px-6 flex-row items-center justify-center mb-6 shadow-lg"
-          onPress={() => {
-            // TODO: Navigate to record transaction screen
-          }}
+          onPress={() => router.push('/record-transaction')}
           style={({ pressed }) => [
             pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
           ]}
@@ -133,18 +115,18 @@ export default function HomeScreen() {
         <View className="mb-6">
           <View className="flex-row items-center justify-between mb-4">
             <Text className="text-lg font-semibold text-foreground">Recent Transactions</Text>
-            <Pressable
-              onPress={() => {
-                // TODO: Navigate to transactions tab
-              }}
-            >
+            <Pressable onPress={() => router.push('/(tabs)/transactions')}>
               <Text className="text-sm font-semibold text-primary">View All</Text>
             </Pressable>
           </View>
 
-          {transactions.length > 0 ? (
+          {isLoading ? (
+            <View className="bg-surface rounded-lg p-6 items-center border border-border">
+              <ActivityIndicator size="large" color={colors.primary} />
+            </View>
+          ) : recentTransactions.length > 0 ? (
             <FlatList
-              data={transactions}
+              data={recentTransactions}
               renderItem={renderRecentTransaction}
               keyExtractor={(item) => item.id}
               scrollEnabled={false}
@@ -154,6 +136,12 @@ export default function HomeScreen() {
             <View className="bg-surface rounded-lg p-6 items-center border border-border">
               <MaterialIcons name="inbox" size={32} color={colors.muted} />
               <Text className="text-sm text-muted mt-2">No transactions yet</Text>
+              <Pressable
+                className="mt-4 bg-primary rounded-lg px-4 py-2"
+                onPress={() => router.push('/record-transaction')}
+              >
+                <Text className="text-sm font-semibold text-background">Record First Transaction</Text>
+              </Pressable>
             </View>
           )}
         </View>
@@ -168,7 +156,7 @@ export default function HomeScreen() {
                 <MaterialIcons name="check-circle" size={20} color={colors.success} />
                 <Text className="text-sm text-muted">Confirmed</Text>
               </View>
-              <Text className="text-sm font-semibold text-foreground">6 transactions</Text>
+              <Text className="text-sm font-semibold text-foreground">{confirmedCount} transactions</Text>
             </View>
 
             <View className="flex-row items-center justify-between pb-3 border-b border-border">
@@ -176,21 +164,21 @@ export default function HomeScreen() {
                 <MaterialIcons name="schedule" size={20} color={colors.warning} />
                 <Text className="text-sm text-muted">Pending</Text>
               </View>
-              <Text className="text-sm font-semibold text-foreground">2 transactions</Text>
+              <Text className="text-sm font-semibold text-foreground">{pendingCount} transactions</Text>
             </View>
 
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center gap-2">
                 <MaterialIcons name="verified" size={20} color={colors.primary} />
-                <Text className="text-sm text-muted">On Blockchain</Text>
+                <Text className="text-sm text-muted">Total Transactions</Text>
               </View>
-              <Text className="text-sm font-semibold text-foreground">6 transactions</Text>
+              <Text className="text-sm font-semibold text-foreground">{transactions.length} transactions</Text>
             </View>
           </View>
         </View>
 
         {/* Helpful Tips */}
-        <View className="bg-secondary bg-opacity-10 rounded-xl p-4 border border-secondary border-opacity-30">
+        <View className="bg-primary bg-opacity-10 rounded-xl p-4 border border-primary border-opacity-30">
           <View className="flex-row items-start gap-3">
             <MaterialIcons name="info" size={20} color={colors.primary} />
             <View className="flex-1">
