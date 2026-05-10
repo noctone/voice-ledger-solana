@@ -144,3 +144,15 @@
 - [ ] Set up error logging and analytics
 - [ ] Deploy to app stores
 
+
+## Phase 11: Web UI for Testing (NEW)
+- [ ] Create web-specific entry point (pages/index.tsx or web/index.tsx)
+- [ ] Build web dashboard component reusing mobile business logic
+- [ ] Create web transaction list with filtering and search
+- [ ] Implement web record transaction form (voice + manual)
+- [ ] Build web statements page with date range and crypto conversion
+- [ ] Create web settings panel for API keys and configuration
+- [ ] Implement responsive web layout (desktop-first)
+- [ ] Ensure AsyncStorage works on web (use localStorage adapter)
+- [ ] Test all features on web browser
+- [ ] Deploy web version to Vercel for public testing
