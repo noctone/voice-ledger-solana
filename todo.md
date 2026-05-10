@@ -24,15 +24,15 @@
 - [x] Test transcription accuracy with Ksh currency amounts (50-500 KES)
 
 ## Phase 3: Transaction Recording & Storage
-- [ ] Create transaction data model (amount, description, timestamp, category, etc.)
-- [ ] Implement local AsyncStorage for transaction persistence
+- [x] Create transaction data model (amount, description, timestamp, category, etc.)
+- [x] Implement local AsyncStorage for transaction persistence (TransactionStorage service + useTransactions hook)
 - [x] Create transaction parsing logic (extract amount and description from transcript)
-- [x] Build Record Transaction screen with voice + manual input
-- [ ] Implement transaction validation (amount > 0, description not empty)
+- [x] Build Record Transaction screen (voice + manual input)
+- [x] Implement transaction validation (amount > 0, description not empty)
 - [x] Add transaction categories (Sales, Expenses, Payments, etc.)
 - [ ] Create transaction detail view and edit functionality
-- [ ] Implement delete transaction functionality
-- [ ] Add transaction timestamps and timezone handling
+- [x] Implement delete transaction functionality
+- [x] Add transaction timestamps and timezone handling
 
 ## Phase 4: Solana Devnet Integration
 - [x] Install @solana/web3.js and wallet adapter libraries (@solana-mobile/wallet-adapter-mobile)
