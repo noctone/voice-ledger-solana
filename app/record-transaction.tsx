@@ -1,19 +1,23 @@
-import { ScrollView, Text, View, Pressable, TextInput, FlatList } from "react-native";
+import { ScrollView, Text, View, Pressable, TextInput } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
-import { useSpeechToText } from "@/hooks/use-speech-to-text";
+import { ElevenLabsRecorder } from "@/components/elevenlabs-recorder";
+import { useTransactions } from "@/hooks/use-transactions";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import * as Haptics from "expo-haptics";
 import { parseTranscript as parseTranscriptUtil } from "@/lib/transaction-parser";
 
+type TransactionCategory = 'Sales' | 'Expenses' | 'Payments' | 'Returns' | 'Other';
+type TransactionType = 'income' | 'expense';
+
 interface ParsedTransaction {
   amount: number | null;
   description: string;
-  category: string;
+  category: TransactionCategory;
 }
 
-const TRANSACTION_CATEGORIES = ["Sales", "Expenses", "Payments", "Returns", "Other"];
+const TRANSACTION_CATEGORIES: TransactionCategory[] = ["Sales", "Expenses", "Payments", "Returns", "Other"];
 
 export default function RecordTransactionScreen() {
   const colors = useColors();
@@ -23,23 +27,32 @@ export default function RecordTransactionScreen() {
     description: "",
     category: "Other",
   });
+  const [transactionType, setTransactionType] = useState<TransactionType>('income');
   const [manualAmount, setManualAmount] = useState("");
   const [manualDescription, setManualDescription] = useState("");
 
-  const { isRecording, transcript, partialTranscript, error, audioLevel, startRecording, stopRecording, cancelRecording } = useSpeechToText({
-    onTranscriptComplete: (text) => {
-      handleParseTranscript(text);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    },
-    onPartialTranscript: (text) => {
-      // Update UI with partial transcript
-    },
-  });
+  const { addTransaction } = useTransactions();
+  const [transcript, setTranscript] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  // Get API key from environment or settings
+  const [apiKey] = useState(process.env.ELEVENLABS_API_KEY || '');
 
-  // Parse transcript using utility function
-  const handleParseTranscript = (text: string) => {
+  // Handle transcript from ElevenLabs
+  const handleTranscript = (text: string) => {
+    setTranscript(text);
     const parsed = parseTranscriptUtil(text);
-    setParsedData(parsed);
+    // Ensure category is valid
+    const validCategory = TRANSACTION_CATEGORIES.includes(parsed.category as any) 
+      ? (parsed.category as TransactionCategory) 
+      : 'Other';
+    setParsedData(prev => ({ 
+      ...prev, 
+      amount: parsed.amount,
+      description: parsed.description,
+      category: validCategory,
+    }));
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const handleSaveTransaction = async () => {
@@ -58,12 +71,14 @@ export default function RecordTransactionScreen() {
         return;
       }
 
-      // TODO: Save transaction to database and blockchain
-      console.log("Saving transaction:", {
+      // Save transaction to AsyncStorage
+      await addTransaction({
         amount: finalAmount,
         description: finalDescription,
         category: finalCategory,
-        timestamp: new Date().toISOString(),
+        type: transactionType,
+        timestamp: Date.now(),
+        status: 'confirmed',
       });
 
       alert("Transaction saved successfully!");
@@ -77,29 +92,17 @@ export default function RecordTransactionScreen() {
     setParsedData({ amount: null, description: "", category: "Other" });
     setManualAmount("");
     setManualDescription("");
+    setTranscript('');
+    setError(null);
+    setTransactionType('income');
   };
 
-  const handleStartRecording = async () => {
-    try {
-      await startRecording();
+  const handleRecordingStateChange = (recording: boolean) => {
+    setIsRecording(recording);
+    if (recording) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch (err) {
-      alert("Failed to start recording");
     }
   };
-
-  const handleStopRecording = async () => {
-    try {
-      await stopRecording();
-    } catch (err) {
-      alert("Failed to stop recording");
-    }
-  };
-
-  const waveformBars = Array.from({ length: 20 }, (_, i) => ({
-    id: i,
-    height: isRecording ? Math.random() * 100 : 10,
-  }));
 
   return (
     <ScreenContainer className="p-4">
@@ -158,79 +161,22 @@ export default function RecordTransactionScreen() {
 
         {/* Voice Recording Section */}
         {mode === "voice" && (
-          <View className="bg-surface rounded-lg p-6 mb-6 border border-border items-center">
-            {/* Waveform Visualization */}
-            {isRecording && (
-              <View className="flex-row items-end justify-center gap-1 mb-6 h-16">
-                {waveformBars.map((bar) => (
-                  <View
-                    key={bar.id}
-                    className="bg-primary rounded-full"
-                    style={{
-                      width: 4,
-                      height: `${bar.height}%`,
-                    }}
-                  />
-                ))}
+          <View className="bg-surface rounded-lg p-6 mb-6 border border-border">
+            {!apiKey ? (
+              <View className="items-center gap-3">
+                <MaterialIcons name="warning" size={32} color={colors.warning} />
+                <Text className="text-sm font-semibold text-foreground">ElevenLabs API Key Required</Text>
+                <Text className="text-xs text-muted text-center">
+                  Add your ElevenLabs API key in Settings to enable voice recording
+                </Text>
               </View>
-            )}
-
-            {/* Record Button */}
-            <Pressable
-              className={`w-24 h-24 rounded-full items-center justify-center mb-6 ${
-                isRecording ? "bg-error" : "bg-primary"
-              }`}
-              onPress={isRecording ? handleStopRecording : handleStartRecording}
-              style={({ pressed }) => [
-                pressed && { transform: [{ scale: 0.95 }] },
-              ]}
-            >
-              <MaterialIcons
-                name={isRecording ? "stop" : "mic"}
-                size={40}
-                color={isRecording ? "#ffffff" : "#000000"}
+            ) : (
+              <ElevenLabsRecorder
+                apiKey={apiKey}
+                onTranscript={handleTranscript}
+                onError={setError}
+                onRecordingStateChange={handleRecordingStateChange}
               />
-            </Pressable>
-
-            {/* Status Text */}
-            <Text className="text-sm text-muted mb-4">
-              {isRecording ? "Recording... Tap to stop" : "Tap to start recording"}
-            </Text>
-
-            {/* Transcript Display */}
-            {(transcript || partialTranscript) && (
-              <View className="w-full bg-background rounded-lg p-4 mb-4 border border-border">
-                {partialTranscript && !transcript && (
-                  <View>
-                    <Text className="text-xs text-muted mb-2">Listening...</Text>
-                    <Text className="text-sm text-foreground italic">{partialTranscript}</Text>
-                  </View>
-                )}
-                {transcript && (
-                  <View>
-                    <Text className="text-xs text-muted mb-2">Transcript</Text>
-                    <Text className="text-sm text-foreground">{transcript}</Text>
-                  </View>
-                )}
-              </View>
-            )}
-
-            {/* Error Display */}
-            {error && (
-              <View className="w-full bg-error bg-opacity-10 rounded-lg p-4 mb-4 border border-error flex-row gap-3">
-                <MaterialIcons name="error" size={20} color={colors.error} />
-                <Text className="text-sm text-error flex-1">{error}</Text>
-              </View>
-            )}
-
-            {/* Cancel Button */}
-            {isRecording && (
-              <Pressable
-                className="py-2 px-4 bg-error rounded-lg"
-                onPress={cancelRecording}
-              >
-                <Text className="text-sm font-semibold text-white">Cancel</Text>
-              </Pressable>
             )}
           </View>
         )}
